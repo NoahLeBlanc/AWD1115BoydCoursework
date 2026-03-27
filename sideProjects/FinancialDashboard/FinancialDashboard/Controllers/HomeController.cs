@@ -4,38 +4,53 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinancialDashboard.Controllers
 {
-    public class HomeController(ApplicationDbContext context) : Controller
+    public class HomeController : Controller
     {
-        public void ProgressYear(string? UserId)
+        private readonly ApplicationDbContext context;
+
+        public HomeController( ApplicationDbContext context )
         {
-            if (UserId != null)
-            {
-                foreach (var investment in context.Investments.Where(l => l.UserId == UserId).Include(i => i.EarningMethod).ToList())
-                {
-                    investment.InvestmentValue += earningMethod.CalculateEarnings(investment.InvestmentAmount, investment.InvestmentLengthInYears);
-                    context.Investments.Update(investment);
-                    context.SaveChanges();
-                }
-            }
-            
-            //var investment = context.Investments.Where(i => i.InvestmentId == InvestmentId)
-            //    .Include(i => i.EarningMethod)
-            //    .FirstOrDefault();
-            //var earningMethod = context.EarningMethods.Where(e => e.EarningMethodId == EarningMethodId).FirstOrDefault();
-
-
-
+            this.context = context;
         }
 
+        public void ProgressYear( string? UserId )
+        {
+            if (UserId == null) return;
+
+            var investments = context.Investments
+                .Where(l => l.UserId == UserId)
+                .Include(i => i.EarningMethod)
+                .ToList();
+
+            foreach (var investment in investments)
+            {
+                investment.InvestmentValue += investment.EarningMethod?
+                    .CalculateEarnings(
+                        investment.InvestmentAmount,
+                        investment.InvestmentLengthInYears
+                    ) ?? 0;
+
+                context.Investments.Update(investment);
+            }
+
+            context.SaveChanges();
+        }
 
         public IActionResult Index()
         {
+            var username = User.Identity?.Name;
+
             var viewModel = new HomeViewModel
             {
                 EarningMethods = context.EarningMethods.ToList(),
                 Investments = context.Investments.ToList()
             };
-            ViewBag.Balance = context.Users.Where(u => u.UserName == User.Identity.Name).Select(u => u.Balance).FirstOrDefault();
+
+            ViewBag.Balance = context.Users
+                .Where(u => u.UserName == username)
+                .Select(u => u.Balance)
+                .FirstOrDefault();
+
             return View(viewModel);
         }
 
@@ -45,6 +60,7 @@ namespace FinancialDashboard.Controllers
             {
                 EarningMethods = context.EarningMethods.ToList()
             };
+
             return View(viewModel);
         }
 
@@ -54,15 +70,20 @@ namespace FinancialDashboard.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Deposit(decimal amount)
+        public async Task<IActionResult> Deposit( decimal amount )
         {
-            var user = context.Users.Where(u => u.UserName == User.Identity.Name).FirstOrDefault();
+            var username = User.Identity?.Name;
+
+            var user = context.Users
+                .FirstOrDefault(u => u.UserName == username);
+
             if (user != null)
             {
                 user.Balance += amount;
                 context.Users.Update(user);
                 await context.SaveChangesAsync();
             }
+
             return RedirectToAction("Index");
         }
     }

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace FinancialDashboard.Migrations
 {
     /// <inheritdoc />
-    public partial class initCreate : Migration
+    public partial class init : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -181,6 +181,7 @@ namespace FinancialDashboard.Migrations
                     InvestmentId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     InvestmentAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    InvestmentValue = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     InvestmentLengthInYears = table.Column<int>(type: "int", nullable: false),
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     EMId = table.Column<int>(type: "int", nullable: true),
